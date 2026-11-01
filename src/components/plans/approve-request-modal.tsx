@@ -43,6 +43,10 @@ const EFFECT_COPY: Record<RequestType, string> = {
     "Rebuilds the cadence from tomorrow to the existing end date. Delivered and skipped days are preserved; dropped days have their orders cancelled, not deleted.",
   CHANGE_PLAN:
     "Changes the plan type only. Pricing, billing duration, the end date and existing order and invoice snapshots are NOT recalculated.",
+  SKIP:
+    "Marks the delivery as skipped immediately and cancels any linked warehouse dispatch order.",
+  RESCHEDULE:
+    "Moves the delivery to the new date and updates the existing dispatch order delivery date without duplicating records.",
 };
 
 function ValueBlock({

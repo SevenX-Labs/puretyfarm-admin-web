@@ -25,6 +25,8 @@ import { ApproveRequestModal } from "@/components/plans/approve-request-modal";
 import { useRealtimeSync } from "@/lib/use-realtime-sync";
 import { ApprovePlanModal } from "@/components/plans/approve-plan-modal";
 import { EditPlanModal } from "@/components/plans/edit-plan-modal";
+import { AdminManageDeliveryModal } from "@/components/plans/admin-manage-delivery-modal";
+import { CalendarX, CalendarClock } from "lucide-react";
 import { CustomerDetailSheet } from "@/components/customers/customer-detail-sheet";
 import { Input } from "@/components/ui/input";
 import { TableSkeleton } from "@/components/ui/table-skeleton";
@@ -90,6 +92,15 @@ export default function PlansAndDeliveryPage() {
   const [totalSubscriptions, setTotalSubscriptions] = useState<number>(0);
   const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
   const [isCustomerDetailOpen, setIsCustomerDetailOpen] = useState<boolean>(false);
+
+  // Admin Manage Delivery Modal State (Skip / Reschedule)
+  const [deliveryModalTarget, setDeliveryModalTarget] = useState<{
+    customerId: string;
+    customerName?: string;
+    customerMobile?: string;
+    mode?: "SKIP" | "RESCHEDULE";
+    deliveryDate?: string;
+  } | null>(null);
 
   useEffect(() => {
     const handler = setTimeout(() => {
@@ -463,6 +474,29 @@ export default function PlansAndDeliveryPage() {
   const formatConfiguration = (config: any, type: RequestType) => {
     if (!config || typeof config !== "object") return { main: "—" };
 
+    if (type === "SKIP") {
+      const date = config.deliveryDate || config.date;
+      const by = config.actionBy ? `By ${config.actionBy}` : "";
+      const note = config.note ? `"${config.note}"` : "";
+      const meta = [by, note].filter(Boolean).join(" · ");
+      return {
+        main: date ? `Skipped: ${date}` : "Delivery Skipped",
+        meta: meta || undefined,
+      };
+    }
+
+    if (type === "RESCHEDULE") {
+      const from = config.fromDate || config.deliveryDate;
+      const to = config.toDate;
+      const by = config.actionBy ? `By ${config.actionBy}` : "";
+      const note = config.note ? `"${config.note}"` : "";
+      const meta = [by, note].filter(Boolean).join(" · ");
+      return {
+        main: from && to ? `Moved: ${from} ➔ ${to}` : from ? `Original: ${from}` : "Rescheduled",
+        meta: meta || undefined,
+      };
+    }
+
     if (type === "PAUSE" || type === "RESUME") {
       const from = config.startDate || config.pauseStartDate || config.from;
       const to = config.endDate || config.pauseEndDate || config.to || config.resumeDate;
@@ -548,6 +582,18 @@ export default function PlansAndDeliveryPage() {
 
   const getRequestTypeBadge = (type: RequestType) => {
     switch (type) {
+      case "SKIP":
+        return {
+          className: "bg-[#FFE7E1] border border-black text-[#991B1B]",
+          icon: <CalendarX className="h-3 w-3 stroke-[2.5]" />,
+          label: "Skip (Admin)",
+        };
+      case "RESCHEDULE":
+        return {
+          className: "bg-[#E0F2FE] border border-black text-[#0369A1]",
+          icon: <CalendarClock className="h-3 w-3 stroke-[2.5]" />,
+          label: "Reschedule (Admin)",
+        };
       case "PAUSE":
         return {
           className: "bg-[#FFE7E1] border border-black text-[#991B1B]",
@@ -964,6 +1010,23 @@ export default function PlansAndDeliveryPage() {
                             <div className="flex items-center justify-center gap-1.5">
                               <button
                                 type="button"
+                                onClick={() => {
+                                  setDeliveryModalTarget({
+                                    customerId: sub.userId,
+                                    customerName: sub.customer?.name || "Raipur Customer",
+                                    customerMobile: sub.customer?.mobile || "",
+                                    mode: "SKIP",
+                                  });
+                                }}
+                                aria-label={`Skip or reschedule delivery for ${sub.customer?.name || "customer"}`}
+                                className="bg-white hover:bg-[#FFD9D0] text-[#1A1A1A] font-black text-xs px-2.5 py-1.5 border-2 border-black rounded-[8px] shadow-[2px_2px_0px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer inline-flex items-center gap-1"
+                                title="Skip or Reschedule delivery"
+                              >
+                                <CalendarClock className="h-3.5 w-3.5 stroke-[2.5]" />
+                                <span>Delivery</span>
+                              </button>
+                              <button
+                                type="button"
                                 onClick={() => handleOpenApproveModal(sub)}
                                 aria-label={`Approve schedule for ${sub.customer?.name || "customer"}`}
                                 className="bg-[#FFDF58] hover:bg-[#FFD84D] text-[#1A1A1A] font-black text-xs px-2.5 py-1.5 border-2 border-black rounded-[8px] shadow-[2px_2px_0px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer inline-flex items-center gap-1"
@@ -1121,18 +1184,35 @@ export default function PlansAndDeliveryPage() {
                         </div>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedCustomerId(sub.userId);
-                          setIsCustomerDetailOpen(true);
-                        }}
-                        aria-label={`View profile for ${sub.customer?.name || "customer"}`}
-                        className="flex h-10 w-full items-center justify-center gap-1.5 rounded-[8px] border-2 border-black bg-[#FAF7EC] px-3 text-xs font-black uppercase text-[#1A1A1A] shadow-[2px_2px_0px_0px_#000000] transition-all hover:bg-[#FFD84D] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
-                      >
-                        View Profile
-                        <ArrowRight className="h-3.5 w-3.5 stroke-[2.5]" />
-                      </button>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDeliveryModalTarget({
+                              customerId: sub.userId,
+                              customerName: sub.customer?.name || "Raipur Customer",
+                              customerMobile: sub.customer?.mobile || "",
+                              mode: "SKIP",
+                            });
+                          }}
+                          className="flex h-10 w-full items-center justify-center gap-1.5 rounded-[8px] border-2 border-black bg-white px-3 text-xs font-black uppercase text-[#1A1A1A] shadow-[2px_2px_0px_0px_#000000] transition-all hover:bg-[#FFD9D0] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
+                        >
+                          <CalendarClock className="h-3.5 w-3.5 stroke-[2.5]" />
+                          <span>Delivery</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedCustomerId(sub.userId);
+                            setIsCustomerDetailOpen(true);
+                          }}
+                          aria-label={`View profile for ${sub.customer?.name || "customer"}`}
+                          className="flex h-10 w-full items-center justify-center gap-1.5 rounded-[8px] border-2 border-black bg-[#FAF7EC] px-3 text-xs font-black uppercase text-[#1A1A1A] shadow-[2px_2px_0px_0px_#000000] transition-all hover:bg-[#FFD84D] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
+                        >
+                          Profile
+                          <ArrowRight className="h-3.5 w-3.5 stroke-[2.5]" />
+                        </button>
+                      </div>
                     </article>
                   );
                 })
@@ -1215,6 +1295,23 @@ export default function PlansAndDeliveryPage() {
               </div>
 
               <div className="flex items-center gap-2 w-full sm:w-auto">
+                <select
+                  value={typeFilter}
+                  onChange={(e) => {
+                    setTypeFilter(e.target.value as any);
+                    setCurrentPage(1);
+                  }}
+                  className="h-9 px-2.5 rounded-[8px] border-2 border-black bg-white text-xs font-black uppercase text-[#1A1A1A] shadow-[2px_2px_0px_0px_#000000] focus:outline-none cursor-pointer shrink-0"
+                >
+                  <option value="ALL">All Types</option>
+                  <option value="SKIP">Skip (Admin)</option>
+                  <option value="RESCHEDULE">Reschedule (Admin)</option>
+                  <option value="PAUSE">Pause</option>
+                  <option value="RESUME">Resume</option>
+                  <option value="CHANGE_QUANTITY">Quantity Change</option>
+                  <option value="CHANGE_FREQUENCY">Schedule Change</option>
+                  <option value="CHANGE_PLAN">Plan Change</option>
+                </select>
                 <div className="relative flex-1 sm:w-64">
                   <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-[#5C5647] stroke-[2.5]" />
                   <Input
@@ -1362,9 +1459,16 @@ export default function PlansAndDeliveryPage() {
                                 </button>
                               </div>
                             ) : (
-                              <span className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-mono font-black uppercase ${statusBadge.className}`}>
-                                {statusBadge.label}
-                              </span>
+                              <div className="flex flex-col items-center gap-0.5">
+                                <span className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-mono font-black uppercase ${statusBadge.className}`}>
+                                  {statusBadge.label}
+                                </span>
+                                {req.adminNote && (
+                                  <span className="text-[10px] font-mono text-[#5C5647] max-w-[140px] truncate" title={req.adminNote}>
+                                    &ldquo;{req.adminNote}&rdquo;
+                                  </span>
+                                )}
+                              </div>
                             )}
                           </td>
                         </tr>

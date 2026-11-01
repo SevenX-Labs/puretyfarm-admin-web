@@ -115,6 +115,9 @@ export interface AdminOrder {
     id: string;
     status: "SCHEDULED" | "DELIVERED" | "SKIPPED";
     quantityLitres: number;
+    actionBy?: "CUSTOMER" | "ADMIN" | null;
+    adminNote?: string | null;
+    rescheduledFrom?: string | null;
   } | null;
   /** Set only once an admin has completed the order. */
   completedAt?: string | null;

@@ -10,6 +10,9 @@ import {
   PlansResult,
   OrderCutoffPolicy,
   ApproveRequestResult,
+  AdminSkipDeliveryPayload,
+  AdminRescheduleDeliveryPayload,
+  AdminDeliveryActionResult,
 } from "@/types/plan-delivery";
 import {
   swrFetch,
@@ -566,5 +569,73 @@ export async function approveSubscription(
   invalidateCache("plans:");
   invalidateCache("customer");
   triggerGlobalLiveSync("subscription-approved");
+  return res;
+}
+
+
+/**
+ * Admin skips a delivery for a customer (immediate, cancels linked order)
+ */
+export async function adminSkipDelivery(
+  customerId: string,
+  payload: AdminSkipDeliveryPayload
+): Promise<AdminDeliveryActionResult> {
+  if (!payload.note || !payload.note.trim()) {
+    throw new ApiError("A reason is required when an admin skips a delivery.", 400);
+  }
+
+  const res = await apiClient<AdminDeliveryActionResult>(
+    `/admin/manage-delivery/customers/${customerId}/skip`,
+    {
+      method: "POST",
+      body: JSON.stringify({
+        deliveryDate: payload.deliveryDate,
+        note: payload.note.trim(),
+      }),
+    }
+  );
+
+  invalidateCache("change-requests");
+  invalidateCache("admin-subscriptions:");
+  invalidateCache("customer");
+  invalidateCache("orders");
+  triggerGlobalLiveSync("delivery-skipped");
+  return res;
+}
+
+/**
+ * Admin reschedules a delivery for a customer (immediate, moves delivery date and order)
+ */
+export async function adminRescheduleDelivery(
+  customerId: string,
+  payload: AdminRescheduleDeliveryPayload
+): Promise<AdminDeliveryActionResult> {
+  if (!payload.note || !payload.note.trim()) {
+    throw new ApiError("A reason is required when an admin reschedules a delivery.", 400);
+  }
+  if (!payload.fromDate || !payload.toDate) {
+    throw new ApiError("Both current date and new date are required.", 400);
+  }
+  if (payload.fromDate === payload.toDate) {
+    throw new ApiError("The new date must be different from the current date.", 400);
+  }
+
+  const res = await apiClient<AdminDeliveryActionResult>(
+    `/admin/manage-delivery/customers/${customerId}/reschedule`,
+    {
+      method: "POST",
+      body: JSON.stringify({
+        fromDate: payload.fromDate,
+        toDate: payload.toDate,
+        note: payload.note.trim(),
+      }),
+    }
+  );
+
+  invalidateCache("change-requests");
+  invalidateCache("admin-subscriptions:");
+  invalidateCache("customer");
+  invalidateCache("orders");
+  triggerGlobalLiveSync("delivery-rescheduled");
   return res;
 }

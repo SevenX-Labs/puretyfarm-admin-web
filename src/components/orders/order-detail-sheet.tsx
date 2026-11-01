@@ -14,6 +14,8 @@ import {
   ORDER_STATE_MACHINE,
 } from "@/services/order-service";
 import { CompleteOrderModal } from "./complete-order-modal";
+import { AdminManageDeliveryModal } from "@/components/plans/admin-manage-delivery-modal";
+import { CalendarX, CalendarClock } from "lucide-react";
 import { getCachedData } from "@/lib/cache";
 import {
   Sheet,
@@ -64,6 +66,7 @@ export function OrderDetailSheet({
   const [error, setError] = useState<string | null>(null);
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
   const [isCompleteModalOpen, setIsCompleteModalOpen] = useState(false);
+  const [deliveryModalMode, setDeliveryModalMode] = useState<"SKIP" | "RESCHEDULE" | null>(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -580,6 +583,58 @@ export function OrderDetailSheet({
                     </span>
                   </div>
                 </div>
+
+                {/* Audit Details on PlanDelivery if Skipped or Rescheduled */}
+                {order.planDelivery?.rescheduledFrom && (
+                  <div className="mt-2 rounded-[8px] border-2 border-black bg-[#E0F2FE] p-2.5 text-xs font-bold text-[#0369A1] shadow-[2px_2px_0px_0px_#000000]">
+                    <div className="flex items-center gap-1.5 font-black uppercase">
+                      <CalendarClock className="h-3.5 w-3.5" />
+                      <span>Rescheduled from {order.planDelivery.rescheduledFrom}</span>
+                    </div>
+                    {order.planDelivery.adminNote && (
+                      <p className="mt-1 text-[11px] font-mono text-[#1A1A1A]">
+                        Reason: &ldquo;{order.planDelivery.adminNote}&rdquo;
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {order.planDelivery?.status === "SKIPPED" && (
+                  <div className="mt-2 rounded-[8px] border-2 border-black bg-[#FFE7E1] p-2.5 text-xs font-bold text-[#991B1B] shadow-[2px_2px_0px_0px_#000000]">
+                    <div className="flex items-center gap-1.5 font-black uppercase">
+                      <CalendarX className="h-3.5 w-3.5" />
+                      <span>Skipped {order.planDelivery.actionBy ? `by ${order.planDelivery.actionBy}` : ""}</span>
+                    </div>
+                    {order.planDelivery.adminNote && (
+                      <p className="mt-1 text-[11px] font-mono text-[#1A1A1A]">
+                        Reason: &ldquo;{order.planDelivery.adminNote}&rdquo;
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {/* Quick Admin Actions for future scheduled deliveries */}
+                {(order.status === "PENDING" || order.status === "CONFIRMED") && order.customer?.id && (
+                  <div className="pt-2 border-t border-black/10 flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setDeliveryModalMode("SKIP")}
+                      className="flex-1 rounded-[8px] border-2 border-black bg-white hover:bg-[#FFD9D0] py-1.5 px-2.5 text-xs font-black uppercase text-[#1A1A1A] shadow-[2px_2px_0px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer inline-flex items-center justify-center gap-1.5"
+                    >
+                      <CalendarX className="h-3.5 w-3.5" />
+                      <span>Skip Delivery</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setDeliveryModalMode("RESCHEDULE")}
+                      className="flex-1 rounded-[8px] border-2 border-black bg-white hover:bg-[#BAE6FD] py-1.5 px-2.5 text-xs font-black uppercase text-[#1A1A1A] shadow-[2px_2px_0px_0px_#000000] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all cursor-pointer inline-flex items-center justify-center gap-1.5"
+                    >
+                      <CalendarClock className="h-3.5 w-3.5" />
+                      <span>Reschedule</span>
+                    </button>
+                  </div>
+                )}
               </div>
 
               {/* 3. CUSTOMER & DELIVERY ADDRESS SNAPSHOT CARD */}
@@ -808,6 +863,30 @@ export function OrderDetailSheet({
       onClose={() => setIsCompleteModalOpen(false)}
       onSuccess={handleCompleted}
     />
+
+    {order && order.customer && (
+      <AdminManageDeliveryModal
+        isOpen={Boolean(deliveryModalMode)}
+        onClose={() => setDeliveryModalMode(null)}
+        customerId={order.customer.id}
+        customerName={order.customer.name}
+        customerMobile={order.customer.mobile}
+        initialMode={deliveryModalMode || "SKIP"}
+        initialDeliveryDate={order.deliveryDate || undefined}
+        onSuccess={(msg) => {
+          setActionSuccess(msg);
+          if (orderId) {
+            fetchOrderDetail(orderId, { forceRefresh: true }).then((fresh) => {
+              if (fresh) {
+                setOrder(fresh);
+                onStatusUpdated?.(fresh);
+              }
+            });
+          }
+          setTimeout(() => setActionSuccess(null), 4000);
+        }}
+      />
+    )}
     </>
   );
 }

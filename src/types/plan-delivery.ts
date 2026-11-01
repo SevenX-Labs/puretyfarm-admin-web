@@ -13,7 +13,25 @@ export type RequestType =
   | "RESUME"
   | "CHANGE_QUANTITY"
   | "CHANGE_FREQUENCY"
-  | "CHANGE_PLAN";
+  | "CHANGE_PLAN"
+  | "SKIP"
+  | "RESCHEDULE";
+
+export interface AdminSkipDeliveryPayload {
+  deliveryDate: string; // YYYY-MM-DD
+  note: string;
+}
+
+export interface AdminRescheduleDeliveryPayload {
+  fromDate: string; // YYYY-MM-DD
+  toDate: string; // YYYY-MM-DD
+  note: string;
+}
+
+export interface AdminDeliveryActionResult {
+  success: boolean;
+  message: string;
+}
 export type RequestStatus = "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
 
 export interface PlanConfig {
