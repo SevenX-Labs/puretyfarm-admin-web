@@ -1866,6 +1866,22 @@ export default function PlansAndDeliveryPage() {
           setSelectedCustomerId(null);
         }}
       />
+
+      {/* Admin Manage Delivery Modal (Skip / Reschedule) */}
+      <AdminManageDeliveryModal
+        isOpen={Boolean(deliveryModalTarget)}
+        onClose={() => setDeliveryModalTarget(null)}
+        customerId={deliveryModalTarget?.customerId || null}
+        customerName={deliveryModalTarget?.customerName}
+        customerMobile={deliveryModalTarget?.customerMobile}
+        initialMode={deliveryModalTarget?.mode || "SKIP"}
+        initialDeliveryDate={deliveryModalTarget?.deliveryDate || null}
+        onSuccess={() => {
+          setDeliveryModalTarget(null);
+          void fetchSubscriptionsData(subPage, true);
+          void fetchRequestsData(currentPage, true);
+        }}
+      />
     </div>
   );
 }
