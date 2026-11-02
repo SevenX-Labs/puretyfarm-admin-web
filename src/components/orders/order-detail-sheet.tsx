@@ -603,7 +603,7 @@ export function OrderDetailSheet({
                   <div className="mt-2 rounded-[8px] border-2 border-black bg-[#FFE7E1] p-2.5 text-xs font-bold text-[#991B1B] shadow-[2px_2px_0px_0px_#000000]">
                     <div className="flex items-center gap-1.5 font-black uppercase">
                       <CalendarX className="h-3.5 w-3.5" />
-                      <span>Skipped {order.planDelivery.actionBy ? `by ${order.planDelivery.actionBy}` : ""}</span>
+                      <span>Skipped</span>
                     </div>
                     {order.planDelivery.adminNote && (
                       <p className="mt-1 text-[11px] font-mono text-[#1A1A1A]">
