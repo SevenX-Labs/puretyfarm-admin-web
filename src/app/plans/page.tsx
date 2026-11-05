@@ -961,14 +961,18 @@ export default function PlansAndDeliveryPage() {
                                 </div>
                                 <div
                                   className={`text-[10px] uppercase font-bold ${
-                                    sub.funding?.hasCompletedCredit ? "text-[#14532D]" : "text-[#7F1D1D]"
+                                    (sub.funding?.walletBalancePaise ?? 0) > 0
+                                      ? "text-[#14532D]"
+                                      : (sub.funding?.pendingCreditCount ?? 0) > 0
+                                      ? "text-[#854D0E]"
+                                      : "text-[#5C5647]"
                                   }`}
                                 >
-                                  {sub.funding?.hasCompletedCredit
-                                    ? "Funding confirmed"
+                                  {(sub.funding?.walletBalancePaise ?? 0) > 0
+                                    ? "Funded"
                                     : (sub.funding?.pendingCreditCount ?? 0) > 0
                                     ? "Top-up pending approval"
-                                    : "Not funded yet"}
+                                    : "Balance empty"}
                                 </div>
                                 <div className="text-[10px] text-[#5C5647] uppercase font-bold">
                                   Charged per delivery
@@ -1148,7 +1152,7 @@ export default function PlansAndDeliveryPage() {
                             : "—"}
                           {sub.billingModel === "PER_DELIVERY" && (
                             <span className="ml-1 text-[9px] font-bold uppercase text-[#5C5647]">
-                              {sub.funding?.hasCompletedCredit ? "Funded · per delivery" : "Funding pending"}
+                              · Per delivery
                             </span>
                           )}
                           {sub.billingModel !== "PER_DELIVERY" && sub.paymentMethod && (
