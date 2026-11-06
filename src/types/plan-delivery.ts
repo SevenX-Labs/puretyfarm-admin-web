@@ -166,6 +166,12 @@ export interface CustomerSubscriptionItem {
   skippedCount?: number;
   createdAt: string;
   deliveriesCount: number;
+  deliveries?: Array<{
+    id: string;
+    deliveryDate: string;
+    quantityLitres: number;
+    status: string;
+  }>;
   /**
    * Authoritative Plan Configuration for this subscription's plan type, or
    * null when the plan has no saved configuration. A null window means "not

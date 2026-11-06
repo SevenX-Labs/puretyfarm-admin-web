@@ -639,3 +639,25 @@ export async function adminRescheduleDelivery(
   triggerGlobalLiveSync("delivery-rescheduled");
   return res;
 }
+
+/**
+ * Fetch customer deliveries and active plan for admin management
+ */
+export async function fetchCustomerDeliveries(
+  customerId: string
+): Promise<{
+  activePlan?: {
+    selectionId?: string;
+    endDate?: string | null;
+    startDate?: string | null;
+  } | null;
+  deliveries: Array<{
+    id: string;
+    deliveryDate: string;
+    quantityLitres: number;
+    status: string;
+    rescheduledFrom?: string | null;
+  }>;
+}> {
+  return apiClient(`/admin/manage-delivery/customers/${customerId}/deliveries`);
+}

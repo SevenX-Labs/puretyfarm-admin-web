@@ -100,6 +100,13 @@ export default function PlansAndDeliveryPage() {
     customerMobile?: string;
     mode?: "SKIP" | "RESCHEDULE";
     deliveryDate?: string;
+    deliveries?: Array<{
+      id: string;
+      deliveryDate: string;
+      quantityLitres: number;
+      status: string;
+    }>;
+    planEndDate?: string | null;
   } | null>(null);
 
   useEffect(() => {
@@ -1020,6 +1027,8 @@ export default function PlansAndDeliveryPage() {
                                     customerName: sub.customer?.name || "Raipur Customer",
                                     customerMobile: sub.customer?.mobile || "",
                                     mode: "SKIP",
+                                    deliveries: sub.deliveries || [],
+                                    planEndDate: sub.endDate || null,
                                   });
                                 }}
                                 aria-label={`Skip or reschedule delivery for ${sub.customer?.name || "customer"}`}
@@ -1197,6 +1206,8 @@ export default function PlansAndDeliveryPage() {
                               customerName: sub.customer?.name || "Raipur Customer",
                               customerMobile: sub.customer?.mobile || "",
                               mode: "SKIP",
+                              deliveries: sub.deliveries || [],
+                              planEndDate: sub.endDate || null,
                             });
                           }}
                           className="flex h-10 w-full items-center justify-center gap-1.5 rounded-[8px] border-2 border-black bg-white px-3 text-xs font-black uppercase text-[#1A1A1A] shadow-[2px_2px_0px_0px_#000000] transition-all hover:bg-[#FFD9D0] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
@@ -1880,6 +1891,8 @@ export default function PlansAndDeliveryPage() {
         customerMobile={deliveryModalTarget?.customerMobile}
         initialMode={deliveryModalTarget?.mode || "SKIP"}
         initialDeliveryDate={deliveryModalTarget?.deliveryDate || null}
+        deliveries={deliveryModalTarget?.deliveries}
+        planEndDate={deliveryModalTarget?.planEndDate}
         onSuccess={() => {
           setDeliveryModalTarget(null);
           void fetchSubscriptionsData(subPage, true);
