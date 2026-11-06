@@ -23,6 +23,7 @@ import {
   Calendar,
   Clock,
   Milk,
+  ArrowRight,
 } from "lucide-react";
 import { ApiError } from "@/lib/api-client";
 
@@ -100,22 +101,6 @@ function formatLongDate(dateStr: string): string {
   }).format(dt);
 }
 
-function findNextAvailableDate(from: string, existing: AdminDeliveryScheduleItem[]): string {
-  const existingDates = new Set(
-    existing
-      .filter((d) => d.status === "SCHEDULED" || d.status === "DELIVERED")
-      .map((d) => d.deliveryDate)
-  );
-  let cursor = addDaysIST(from, 1);
-  for (let i = 0; i < 45; i++) {
-    if (!existingDates.has(cursor)) {
-      return cursor;
-    }
-    cursor = addDaysIST(cursor, 1);
-  }
-  return addDaysIST(from, 1);
-}
-
 export function AdminManageDeliveryModal({
   isOpen,
   onClose,
@@ -186,15 +171,6 @@ export function AdminManageDeliveryModal({
       .sort((a, b) => a.deliveryDate.localeCompare(b.deliveryDate));
   }, [deliveriesList, tomorrow]);
 
-  // Existing occupied delivery dates (for conflict detection)
-  const occupiedDeliveryDates = useMemo(() => {
-    return new Set(
-      (deliveriesList || [])
-        .filter((d) => d.status === "SCHEDULED" || d.status === "DELIVERED")
-        .map((d) => d.deliveryDate)
-    );
-  }, [deliveriesList]);
-
   // Modal Initialization
   useEffect(() => {
     if (isOpen) {
@@ -213,11 +189,11 @@ export function AdminManageDeliveryModal({
       setSkipDate(baseFrom);
       setFromDate(baseFrom);
 
-      // Find an intelligent non-conflicting target date for toDate
-      const defaultTo = findNextAvailableDate(baseFrom, deliveriesList);
+      // Default target date to +1 day after baseFrom (shifting entire plan forward by 1 day)
+      const defaultTo = addDaysIST(baseFrom, 1);
       setToDate(defaultTo);
     }
-  }, [isOpen, initialMode, initialDeliveryDate, scheduledDeliveries, deliveriesList, tomorrow]);
+  }, [isOpen, initialMode, initialDeliveryDate, scheduledDeliveries, tomorrow]);
 
   if (!customerId) return null;
 
@@ -225,13 +201,45 @@ export function AdminManageDeliveryModal({
   const selectedRescheduleDelivery = deliveriesList.find((d) => d.deliveryDate === fromDate);
   const selectedSkipDelivery = deliveriesList.find((d) => d.deliveryDate === skipDate);
 
+  // Shift offset in days
+  const diffDays = useMemo(() => {
+    if (!fromDate || !toDate) return 0;
+    const fromTime = new Date(fromDate).getTime();
+    const toTime = new Date(toDate).getTime();
+    return Math.round((toTime - fromTime) / (1000 * 60 * 60 * 24));
+  }, [fromDate, toDate]);
+
+  // Deliveries that will be shifted as part of this plan reschedule
+  const affectedDeliveries = useMemo(() => {
+    return (deliveriesList || [])
+      .filter((d) => d.status === "SCHEDULED" && d.deliveryDate >= fromDate)
+      .sort((a, b) => a.deliveryDate.localeCompare(b.deliveryDate));
+  }, [deliveriesList, fromDate]);
+
+  const affectedDeliveriesCount = affectedDeliveries.length || 1;
+
+  // Projected new plan end date
+  const projectedPlanEndDate = useMemo(() => {
+    if (!planEndDate || diffDays === 0) return null;
+    return addDaysIST(planEndDate, diffDays);
+  }, [planEndDate, diffDays]);
+
   // Validation Checks
-  const isRescheduleConflict = Boolean(
-    toDate && occupiedDeliveryDates.has(toDate) && toDate !== fromDate
-  );
   const isRescheduleSameDate = Boolean(fromDate && toDate && fromDate === toDate);
   const isReschedulePast = Boolean(
     (fromDate && fromDate < tomorrow) || (toDate && toDate < tomorrow)
+  );
+
+  // Backward move collision check with prior deliveries
+  const priorDeliveries = useMemo(() => {
+    return (deliveriesList || [])
+      .filter((d) => d.deliveryDate < fromDate)
+      .sort((a, b) => a.deliveryDate.localeCompare(b.deliveryDate));
+  }, [deliveriesList, fromDate]);
+
+  const latestPriorDate = priorDeliveries.length > 0 ? priorDeliveries[priorDeliveries.length - 1].deliveryDate : null;
+  const isRescheduleConflict = Boolean(
+    diffDays < 0 && latestPriorDate && toDate <= latestPriorDate
   );
 
   const isSkipValid =
@@ -295,8 +303,8 @@ export function AdminManageDeliveryModal({
         setError("The new date must be different from the current delivery date.");
         return;
       }
-      if (isRescheduleConflict) {
-        setError(`A delivery already exists on ${formatFriendlyDate(toDate)}. Please select an open date.`);
+      if (isRescheduleConflict && latestPriorDate) {
+        setError(`The new date cannot be on or before an existing prior delivery date (${formatFriendlyDate(latestPriorDate)}).`);
         return;
       }
       setError("Please provide a reason note between 3 and 1000 characters.");
@@ -312,16 +320,16 @@ export function AdminManageDeliveryModal({
         toDate,
         note: rescheduleNote.trim(),
       });
-      onSuccess?.(res.message || `Delivery rescheduled from ${formatFriendlyDate(fromDate)} to ${formatFriendlyDate(toDate)}.`);
+      onSuccess?.(res.message || `Plan schedule successfully shifted from ${formatFriendlyDate(fromDate)} to ${formatFriendlyDate(toDate)}.`);
       onClose();
     } catch (err: unknown) {
-      console.error("Failed to reschedule delivery:", err);
+      console.error("Failed to reschedule plan schedule:", err);
       const msg =
         err instanceof ApiError
           ? err.message
           : err instanceof Error
           ? err.message
-          : "Failed to reschedule delivery.";
+          : "Failed to reschedule plan schedule.";
       setError(msg);
     } finally {
       setIsSubmitting(false);
@@ -354,10 +362,12 @@ export function AdminManageDeliveryModal({
             </div>
             <div>
               <DialogTitle className="text-lg font-black uppercase tracking-tight text-[#1A1A1A]">
-                {mode === "SKIP" ? "Skip Customer Delivery" : "Reschedule Customer Delivery"}
+                {mode === "SKIP" ? "Skip Customer Delivery" : "Reschedule Plan Schedule"}
               </DialogTitle>
               <DialogDescription className="text-xs font-bold text-[#5C5647]">
-                Admin immediate action — visible to customer with your note
+                {mode === "SKIP"
+                  ? "Admin immediate action — visible to customer with your note"
+                  : "Shifts all delivery dates and warehouse orders from the selected date onward"}
               </DialogDescription>
             </div>
           </div>
@@ -396,7 +406,7 @@ export function AdminManageDeliveryModal({
             }`}
           >
             <CalendarClock className="h-3.5 w-3.5 stroke-[2.5]" />
-            <span>Reschedule</span>
+            <span>Reschedule Plan</span>
           </button>
         </div>
 
@@ -459,8 +469,7 @@ export function AdminManageDeliveryModal({
                     onChange={(e) => setSkipDate(e.target.value)}
                     required
                     className="w-full rounded-[8px] border-2 border-black bg-white px-3 py-2 text-xs font-bold font-mono text-[#1A1A1A] shadow-[2px_2px_0px_0px_#000000] focus:outline-none"
-                  >
-                  </input>
+                  />
                   <span className="text-[11px] font-mono text-[#5C5647] block">
                     Must be tomorrow or later.
                   </span>
@@ -538,14 +547,14 @@ export function AdminManageDeliveryModal({
           </form>
         )}
 
-        {/* MODE 2: RESCHEDULE FORM */}
+        {/* MODE 2: RESCHEDULE PLAN FORM */}
         {mode === "RESCHEDULE" && (
           <form onSubmit={handleRescheduleSubmit} className="space-y-4">
             <div className="space-y-3">
               {/* CURRENT SCHEDULED DELIVERY SELECTION */}
               <div className="space-y-1.5">
                 <label className="text-xs font-black uppercase tracking-wider text-[#1A1A1A] block">
-                  Scheduled Delivery to Reschedule <span className="text-red-600">*</span>
+                  Reschedule Starting From <span className="text-red-600">*</span>
                 </label>
 
                 {scheduledDeliveries.length > 0 ? (
@@ -555,8 +564,8 @@ export function AdminManageDeliveryModal({
                       onChange={(e) => {
                         const newFrom = e.target.value;
                         setFromDate(newFrom);
-                        if (newFrom === toDate || occupiedDeliveryDates.has(toDate)) {
-                          setToDate(findNextAvailableDate(newFrom, deliveriesList));
+                        if (newFrom === toDate) {
+                          setToDate(addDaysIST(newFrom, 1));
                         }
                       }}
                       required
@@ -572,7 +581,7 @@ export function AdminManageDeliveryModal({
                     <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#5C5647]">
                       <Clock className="h-3.5 w-3.5" />
                       <span>
-                        Moving: <strong>{formatLongDate(fromDate)}</strong> ({selectedRescheduleDelivery?.quantityLitres ?? 1} Litres)
+                        Starting: <strong>{formatLongDate(fromDate)}</strong> ({selectedRescheduleDelivery?.quantityLitres ?? 1} Litres)
                       </span>
                     </div>
                   </div>
@@ -587,7 +596,7 @@ export function AdminManageDeliveryModal({
                       className="w-full rounded-[8px] border-2 border-black bg-white px-3 py-2 text-xs font-bold font-mono text-[#1A1A1A] shadow-[2px_2px_0px_0px_#000000] focus:outline-none"
                     />
                     <span className="text-[10px] font-mono text-[#5C5647] block">
-                      Selected: {formatFriendlyDate(fromDate)}
+                      Starting: {formatFriendlyDate(fromDate)}
                     </span>
                   </div>
                 )}
@@ -605,7 +614,7 @@ export function AdminManageDeliveryModal({
                   onChange={(e) => setToDate(e.target.value)}
                   required
                   className={`w-full rounded-[8px] border-2 px-3 py-2 text-xs font-bold font-mono shadow-[2px_2px_0px_0px_#000000] focus:outline-none ${
-                    isRescheduleConflict || isRescheduleSameDate
+                    isRescheduleSameDate || isRescheduleConflict
                       ? "border-red-600 bg-red-50 text-red-900"
                       : "border-black bg-white text-[#1A1A1A]"
                   }`}
@@ -618,27 +627,56 @@ export function AdminManageDeliveryModal({
                     </span>
                   </div>
 
-                  {/* Immediate Conflict Warning */}
-                  {isRescheduleConflict && (
-                    <div className="rounded-[6px] border border-red-500 bg-red-100 p-2 text-[11px] font-bold text-red-900 flex items-center gap-1.5">
-                      <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-red-700" />
-                      <span>
-                        A delivery is already scheduled on {formatFriendlyDate(toDate)}. Please choose an open day.
-                      </span>
-                    </div>
-                  )}
-
                   {/* Immediate Same Date Warning */}
                   {isRescheduleSameDate && (
                     <div className="rounded-[6px] border border-amber-500 bg-amber-100 p-2 text-[11px] font-bold text-amber-900 flex items-center gap-1.5">
                       <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-700" />
                       <span>
-                        The new date cannot be the same as the current delivery date ({formatFriendlyDate(fromDate)}).
+                        The new date must be different from current date ({formatFriendlyDate(fromDate)}).
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Backward Conflict Warning */}
+                  {isRescheduleConflict && latestPriorDate && (
+                    <div className="rounded-[6px] border border-red-500 bg-red-100 p-2 text-[11px] font-bold text-red-900 flex items-center gap-1.5">
+                      <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-red-700" />
+                      <span>
+                        Cannot reschedule on or before a prior delivery date ({formatFriendlyDate(latestPriorDate)}).
                       </span>
                     </div>
                   )}
                 </div>
               </div>
+
+              {/* LIVE ENTIRE PLAN SHIFT PREVIEW */}
+              {diffDays !== 0 && !isRescheduleSameDate && !isRescheduleConflict && (
+                <div className="rounded-[8px] border-2 border-black bg-[#BAE6FD] p-3 text-xs space-y-1.5 shadow-[2px_2px_0px_0px_#000000]">
+                  <div className="font-black text-[#1A1A1A] flex items-center gap-1.5 uppercase tracking-wide">
+                    <CalendarClock className="h-4 w-4 stroke-[2.5]" />
+                    <span>Entire Plan Shift Preview ({diffDays > 0 ? `+${diffDays}` : diffDays} {Math.abs(diffDays) === 1 ? "day" : "days"})</span>
+                  </div>
+                  <div className="text-[11px] font-bold text-[#1A1A1A] space-y-1">
+                    <p className="flex items-center gap-1.5">
+                      <span>• Starting delivery:</span>
+                      <strong className="font-mono">{formatFriendlyDate(fromDate)}</strong>
+                      <ArrowRight className="h-3 w-3 inline" />
+                      <strong className="font-mono">{formatFriendlyDate(toDate)}</strong>
+                    </p>
+                    <p>
+                      • <strong>{affectedDeliveriesCount} scheduled deliveries</strong> will move {diffDays > 0 ? "forward" : "backward"} by {Math.abs(diffDays)} {Math.abs(diffDays) === 1 ? "day" : "days"}.
+                    </p>
+                    <p className="text-[#5C5647]">
+                      • All {affectedDeliveriesCount} corresponding warehouse dispatch orders will automatically shift.
+                    </p>
+                    {projectedPlanEndDate && (
+                      <p className="text-[#1A1A1A]">
+                        • Plan end date adjusts to <strong>{formatFriendlyDate(projectedPlanEndDate)}</strong>.
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* MANDATORY REASON / NOTE */}
@@ -654,7 +692,7 @@ export function AdminManageDeliveryModal({
               <textarea
                 value={rescheduleNote}
                 onChange={(e) => setRescheduleNote(e.target.value)}
-                placeholder="e.g. Moved due to customer phone request, road maintenance, special distribution day..."
+                placeholder="e.g. Plan shifted due to customer request, farm holiday schedule change, route holiday..."
                 maxLength={1000}
                 rows={3}
                 required
@@ -669,16 +707,19 @@ export function AdminManageDeliveryModal({
             <div className="rounded-[8px] border border-black/40 bg-[#FAF7EC] p-3 text-[11px] text-[#5C5647] space-y-1">
               <div className="font-black text-[#1A1A1A] uppercase flex items-center gap-1">
                 <Info className="h-3.5 w-3.5" />
-                <span>How this works:</span>
+                <span>How plan reschedule works:</span>
               </div>
               <p>
-                • Moves delivery on <strong>{formatFriendlyDate(fromDate)}</strong> to <strong>{formatFriendlyDate(toDate)}</strong>.
+                • Reschedules the <strong>entire active plan schedule</strong> starting from <strong>{formatFriendlyDate(fromDate)}</strong>.
               </p>
               <p>
-                • Preserves delivery record & updates the warehouse dispatch order.
+                • Automatically shifts all subsequent {affectedDeliveriesCount} delivery dates and warehouse orders by {diffDays !== 0 ? `${diffDays > 0 ? `+${diffDays}` : diffDays} days` : "the offset"}.
               </p>
               <p>
-                • Customer will clearly see the rescheduled date and original date with your note in their app.
+                • Adjusts the plan end date so the customer receives all deliveries without losing any orders.
+              </p>
+              <p>
+                • Immediately updates both the <strong>Admin Portal</strong> and <strong>Customer App</strong> with your reason.
               </p>
             </div>
 
@@ -691,12 +732,12 @@ export function AdminManageDeliveryModal({
                 {isSubmitting ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin stroke-[2.5]" />
-                    <span>Rescheduling Delivery...</span>
+                    <span>Rescheduling Entire Plan...</span>
                   </>
                 ) : (
                   <>
                     <CalendarClock className="h-4 w-4 stroke-[2.5]" />
-                    <span>Confirm Reschedule</span>
+                    <span>Confirm Plan Reschedule ({affectedDeliveriesCount} Deliveries)</span>
                   </>
                 )}
               </button>
