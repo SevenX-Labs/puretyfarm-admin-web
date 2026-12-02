@@ -432,12 +432,20 @@ export default function OrdersPage() {
     }
 
     // Upfront prepaid plans or standalone orders
-    const isPrepaidPlan = ["BUY_ONCE", "SEVEN_DAY_TRIAL", "MONTHLY"].includes(order.planType);
+    const isPrepaidPlan =
+      order.orderType !== "PRODUCT" &&
+      Boolean(order.planType && ["BUY_ONCE", "SEVEN_DAY_TRIAL", "MONTHLY"].includes(order.planType));
     const displayPaymentStatus: PaymentStatus = isPrepaidPlan ? "PAID" : order.paymentStatus;
     return getPaymentStatusBadge(displayPaymentStatus);
   };
 
-  const getPlanBadge = (planType: PlanType) => {
+  const getPlanBadge = (planType: PlanType | null, orderType?: string) => {
+    if (orderType === "PRODUCT" || !planType) {
+      return {
+        bg: "bg-[#D8F5E0] border border-black/40 text-[#14532D]",
+        label: "Product Order",
+      };
+    }
     switch (planType) {
       case "BUY_ONCE":
         return {
@@ -779,7 +787,7 @@ export default function OrdersPage() {
                     "Window not set"
                   );
 
-                  const planBadge = getPlanBadge(order.planType);
+                  const planBadge = getPlanBadge(order.planType, order.orderType);
                   const statusBadge = getOrderStatusBadge(order.status);
                   const paymentBadge = getOrderPaymentBadge(order);
                   const isCopied = copiedId === order.orderNumber;
@@ -945,7 +953,7 @@ export default function OrdersPage() {
                 order.deliveryEndTime,
                 "Window not set"
               );
-              const planBadge = getPlanBadge(order.planType);
+              const planBadge = getPlanBadge(order.planType, order.orderType);
               const statusBadge = getOrderStatusBadge(order.status);
               const paymentBadge = getOrderPaymentBadge(order);
               const isCopied = copiedId === order.orderNumber;

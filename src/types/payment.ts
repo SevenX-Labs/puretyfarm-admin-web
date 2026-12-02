@@ -10,7 +10,7 @@ export type PaymentTransactionStatus =
 
 export type CashCollectionStatus = "PENDING" | "COLLECTED" | "CONFIRMED" | "CANCELLED";
 export type PaymentPurpose = "ORDER" | "WALLET_TOPUP";
-export type CashPurpose = "WALLET_TOPUP" | "PLAN_PAYMENT" | string;
+export type CashPurpose = "WALLET_TOPUP" | "PLAN_PAYMENT" | "ORDER_PAYMENT" | string;
 export type PaymentMethod = "ONLINE" | "CASH";
 
 export interface PaymentCustomer {
@@ -67,6 +67,7 @@ export interface CashCollectionItem {
   purpose: CashPurpose;
   walletCreditRequestId?: string | null;
   planSelectionId?: string | null;
+  orderId?: string | null;
   collectedAt?: string | null;
   confirmedAt?: string | null;
   confirmedByAdminId?: string | null;

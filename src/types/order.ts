@@ -16,6 +16,7 @@ export type PaymentStatus =
   | "PARTIALLY_REFUNDED";
 
 export type PlanType = "BUY_ONCE" | "SEVEN_DAY_TRIAL" | "MONTHLY";
+export type OrderType = "SUBSCRIPTION" | "PRODUCT";
 
 export interface OrderItemSnapshot {
   id?: string;
@@ -90,7 +91,8 @@ export interface OrderSettlement {
 export interface AdminOrder {
   id: string;
   orderNumber: string;
-  planType: PlanType;
+  orderType?: OrderType;
+  planType: PlanType | null;
   status: OrderStatus;
   paymentStatus: PaymentStatus;
   items: OrderItemSnapshot[];

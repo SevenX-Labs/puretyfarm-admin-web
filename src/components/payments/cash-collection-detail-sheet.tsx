@@ -125,6 +125,7 @@ export function CashCollectionDetailSheet({
 
   const statusBadge = collection ? getStatusBadge(collection.status) : null;
   const isPlan = collection?.purpose === "PLAN_PAYMENT" || Boolean(collection?.planSelectionId);
+  const isOrderCod = collection?.purpose === "ORDER_PAYMENT" || Boolean(collection?.orderId);
 
   return (
     <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
@@ -269,7 +270,11 @@ export function CashCollectionDetailSheet({
                   <div className="flex items-center justify-between">
                     <span className="text-[#5C5647]">Purpose:</span>
                     <span className="font-mono text-[#1A1A1A]">
-                      {isPlan ? "Subscription Plan Payment" : "Customer Wallet Top-up"}
+                      {isPlan
+                        ? "Subscription Plan Payment"
+                        : isOrderCod
+                          ? "Product Order COD Payment"
+                          : "Customer Wallet Top-up"}
                     </span>
                   </div>
 

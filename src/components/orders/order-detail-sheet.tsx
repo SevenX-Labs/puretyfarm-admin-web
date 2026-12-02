@@ -257,7 +257,8 @@ export function OrderDetailSheet({
   const isPerDelivery = order?.billingModel === "PER_DELIVERY";
   const isPrepaidPlan = order
     ? !isPerDelivery &&
-      ["BUY_ONCE", "SEVEN_DAY_TRIAL", "MONTHLY"].includes(order.planType)
+      order.orderType !== "PRODUCT" &&
+      Boolean(order.planType && ["BUY_ONCE", "SEVEN_DAY_TRIAL", "MONTHLY"].includes(order.planType))
     : false;
   const displayPaymentStatus: PaymentStatus =
     order && isPrepaidPlan ? "PAID" : order?.paymentStatus || "PENDING";
@@ -551,7 +552,9 @@ export function OrderDetailSheet({
                     Delivery Schedule & Plan
                   </span>
                   <span className="rounded-[6px] border border-black bg-[#FFDF58] px-2 py-0.5 text-[10px] font-mono font-bold text-[#1A1A1A]">
-                    {order.planType.replace(/_/g, " ")}
+                    {order.orderType === "PRODUCT" || !order.planType
+                      ? "PRODUCT ORDER"
+                      : order.planType.replace(/_/g, " ")}
                   </span>
                 </div>
 

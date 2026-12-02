@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   Users,
   Package,
+  ShoppingBag,
   Truck,
   CalendarDays,
   Wallet,
@@ -44,6 +45,11 @@ const NAV_ITEMS = [
     name: "Plans & Subscriptions",
     href: "/plans",
     icon: CalendarDays,
+  },
+  {
+    name: "Products",
+    href: "/products",
+    icon: ShoppingBag,
   },
   {
     name: "Wallets",

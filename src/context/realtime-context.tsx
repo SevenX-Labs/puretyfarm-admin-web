@@ -25,6 +25,7 @@ export type AdminRealtimeEventType =
   | "admin.plans.updated"
   | "admin.customers.updated"
   | "admin.dashboard.updated"
+  | "admin.products.updated"
   | (string & {});
 
 interface RealtimeContextType {
@@ -114,6 +115,8 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
           invalidateCache("customer");
         } else if (ev === "admin.customers.updated") {
           invalidateCache("customer");
+        } else if (ev === "admin.products.updated") {
+          invalidateCache("product");
         } else if (ev === "admin.dashboard.updated") {
           invalidateCache("dashboard");
         }

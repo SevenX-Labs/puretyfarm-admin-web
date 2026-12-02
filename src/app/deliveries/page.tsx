@@ -355,7 +355,10 @@ export default function ManageDeliveriesPage() {
     }
   };
 
-  const getPlanBadge = (planType: PlanType) => {
+  const getPlanBadge = (planType: PlanType | null, orderType?: string) => {
+    if (orderType === "PRODUCT" || !planType) {
+      return { label: "Product Order", bg: "bg-[#D8F5E0] border-2 border-black font-black text-[#14532D]" };
+    }
     switch (planType) {
       case "MONTHLY":
         return { label: "Monthly", bg: "bg-[#D8CEF6] border-2 border-black font-black text-[#1A1A1A]" };
@@ -753,7 +756,7 @@ export default function ManageDeliveriesPage() {
                       : order.planDelivery?.quantityLitres || 1;
 
                   const statusBadge = getOrderStatusBadge(order.status, order.planDelivery?.status);
-                  const planBadge = getPlanBadge(order.planType);
+                  const planBadge = getPlanBadge(order.planType, order.orderType);
                   const isEligibleMarkDelivered = isEligibleForDeliveryMarking(order);
                   const isEligibleEditQty = isEligibleForQuantityUpdate(order);
 

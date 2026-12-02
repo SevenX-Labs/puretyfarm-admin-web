@@ -88,6 +88,7 @@ export function ConfirmCashModal({
   if (!item) return null;
 
   const isPlanPayment = item.purpose === "PLAN_PAYMENT" || Boolean(item.planSelectionId);
+  const isOrderCod = item.purpose === "ORDER_PAYMENT" || Boolean(item.orderId);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -110,7 +111,11 @@ export function ConfirmCashModal({
       console.error("Failed to confirm cash collection", {
         cashCollectionId: item.id,
         amountPaise: item.amountPaise,
-        purpose: isPlanPayment ? "PLAN_PAYMENT" : "WALLET_TOPUP",
+        purpose: isPlanPayment
+          ? "PLAN_PAYMENT"
+          : isOrderCod
+            ? "ORDER_PAYMENT"
+            : "WALLET_TOPUP",
         customerId: item.customer?.id,
         statusCode: err instanceof ApiError ? err.statusCode : undefined,
         code: err instanceof ApiError ? err.code : undefined,
