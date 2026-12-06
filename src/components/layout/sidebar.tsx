@@ -16,6 +16,7 @@ import {
   LogOut,
   Zap,
   X,
+  BarChart3,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/context/auth-context";
@@ -40,6 +41,11 @@ const NAV_ITEMS = [
     name: "Manage Deliveries",
     href: "/deliveries",
     icon: Truck,
+  },
+  {
+    name: "Reports",
+    href: "/reports",
+    icon: BarChart3,
   },
   {
     name: "Plans & Subscriptions",
