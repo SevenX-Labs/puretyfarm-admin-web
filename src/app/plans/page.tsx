@@ -909,6 +909,12 @@ export default function PlansAndDeliveryPage() {
                 <tbody className="divide-y-2 divide-black bg-white">
                   {subscriptionsLoading ? (
                     <TableSkeleton columns={7} rows={5} />
+                  ) : subscriptionsError && subscriptions.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="p-8 text-center text-xs font-bold text-[#5C5647]">
+                        Subscriptions could not be loaded. Use the retry button above to try again.
+                      </td>
+                    </tr>
                   ) : subscriptions.length === 0 ? (
                     <tr>
                       <td colSpan={7} className="p-0">
@@ -1102,6 +1108,10 @@ export default function PlansAndDeliveryPage() {
                     </div>
                   </div>
                 ))
+              ) : subscriptionsError && subscriptions.length === 0 ? (
+                <div className="rounded-[12px] border-2 border-black bg-[#FAF7EC] p-5 text-center text-xs font-bold text-[#5C5647]">
+                  Subscriptions could not be loaded. Use the retry button above to try again.
+                </div>
               ) : subscriptions.length === 0 ? (
                 <EmptyState
                   icon={<Milk className="h-6 w-6 stroke-[2.5]" />}

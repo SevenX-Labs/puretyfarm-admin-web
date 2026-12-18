@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import {
   adminSkipDelivery,
   adminRescheduleDelivery,
@@ -18,9 +18,7 @@ import {
   CalendarClock,
   AlertTriangle,
   Loader2,
-  CheckCircle2,
   Info,
-  Calendar,
   Clock,
   Milk,
   ArrowRight,
@@ -46,10 +44,6 @@ interface AdminManageDeliveryModalProps {
   deliveries?: AdminDeliveryScheduleItem[];
   planEndDate?: string | null;
   onSuccess?: (message: string) => void;
-}
-
-function getTodayIST(): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
 }
 
 function getTomorrowIST(): string {
@@ -113,56 +107,132 @@ export function AdminManageDeliveryModal({
   planEndDate,
   onSuccess,
 }: AdminManageDeliveryModalProps) {
+  // Unmount content when closed or missing customerId so hooks inside the
+  // inner component always run in a fixed order across renders.
+  if (!isOpen || !customerId) return null;
+
+  return (
+    <AdminManageDeliveryModalContent
+      key={`${customerId}:${initialMode}:${initialDeliveryDate || ""}`}
+      isOpen={isOpen}
+      onClose={onClose}
+      customerId={customerId}
+      customerName={customerName}
+      customerMobile={customerMobile}
+      initialMode={initialMode}
+      initialDeliveryDate={initialDeliveryDate}
+      deliveries={propDeliveries}
+      planEndDate={planEndDate}
+      onSuccess={onSuccess}
+    />
+  );
+}
+
+interface AdminManageDeliveryModalContentProps
+  extends Omit<AdminManageDeliveryModalProps, "customerId"> {
+  customerId: string;
+}
+
+function getInitialBaseDate(
+  deliveries: AdminDeliveryScheduleItem[] | undefined,
+  initialDeliveryDate: string | null | undefined,
+  tomorrow: string
+): string {
+  const firstScheduled = (deliveries || [])
+    .filter((d) => d.status === "SCHEDULED" && d.deliveryDate >= tomorrow)
+    .sort((a, b) => a.deliveryDate.localeCompare(b.deliveryDate))[0]?.deliveryDate;
+  const initialDateValid =
+    initialDeliveryDate && initialDeliveryDate >= tomorrow
+      ? initialDeliveryDate
+      : null;
+  return initialDateValid || firstScheduled || tomorrow;
+}
+
+function AdminManageDeliveryModalContent({
+  isOpen,
+  onClose,
+  customerId,
+  customerName,
+  customerMobile,
+  initialMode = "SKIP",
+  initialDeliveryDate,
+  deliveries: propDeliveries,
+  planEndDate,
+  onSuccess,
+}: AdminManageDeliveryModalContentProps) {
+  const tomorrow = useMemo(() => getTomorrowIST(), []);
+  const hasPropDeliveries = Boolean(propDeliveries && propDeliveries.length > 0);
+  const initialBaseDate = useMemo(
+    () => getInitialBaseDate(propDeliveries, initialDeliveryDate, tomorrow),
+    [propDeliveries, initialDeliveryDate, tomorrow]
+  );
+
   const [mode, setMode] = useState<"SKIP" | "RESCHEDULE">(initialMode);
 
   // Deliveries list state (from props or fetched)
   const [deliveriesList, setDeliveriesList] = useState<AdminDeliveryScheduleItem[]>(
-    propDeliveries || []
+    () => propDeliveries || []
   );
-  const [isLoadingDeliveries, setIsLoadingDeliveries] = useState(false);
+  const [fetchedPlanEndDate, setFetchedPlanEndDate] = useState<string | null>(null);
+  const [isLoadingDeliveries, setIsLoadingDeliveries] = useState<boolean>(!hasPropDeliveries);
+  const [deliveriesFetchError, setDeliveriesFetchError] = useState<string | null>(null);
+
+  // Track whether the admin manually picked dates so async loads never overwrite edits
+  const hasEditedDatesRef = useRef(false);
 
   // Skip Form State
-  const [skipDate, setSkipDate] = useState<string>("");
+  const [skipDate, setSkipDate] = useState<string>(initialBaseDate);
   const [skipNote, setSkipNote] = useState<string>("");
 
   // Reschedule Form State
-  const [fromDate, setFromDate] = useState<string>("");
-  const [toDate, setToDate] = useState<string>("");
+  const [fromDate, setFromDate] = useState<string>(initialBaseDate);
+  const [toDate, setToDate] = useState<string>(() => addDaysIST(initialBaseDate, 1));
   const [rescheduleNote, setRescheduleNote] = useState<string>("");
 
   // Common UI State
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const tomorrow = useMemo(() => getTomorrowIST(), []);
-
-  // Sync prop deliveries
+  // Fetch customer deliveries when not supplied by the row
   useEffect(() => {
-    if (propDeliveries && propDeliveries.length > 0) {
-      setDeliveriesList(propDeliveries);
-    }
-  }, [propDeliveries]);
+    if (hasPropDeliveries) return;
 
-  // Fetch customer deliveries when modal opens if not provided
-  useEffect(() => {
-    if (isOpen && customerId) {
-      if (!propDeliveries || propDeliveries.length === 0) {
-        setIsLoadingDeliveries(true);
-        fetchCustomerDeliveries(customerId)
-          .then((res) => {
-            if (res?.deliveries) {
-              setDeliveriesList(res.deliveries);
-            }
-          })
-          .catch((err) => {
-            console.error("Failed to fetch customer deliveries:", err);
-          })
-          .finally(() => {
-            setIsLoadingDeliveries(false);
-          });
-      }
-    }
-  }, [isOpen, customerId, propDeliveries]);
+    let cancelled = false;
+
+    fetchCustomerDeliveries(customerId)
+      .then((res) => {
+        if (cancelled) return;
+        const loaded = Array.isArray(res?.deliveries) ? res.deliveries : [];
+        setDeliveriesList(loaded);
+        if (res?.activePlan?.endDate) {
+          setFetchedPlanEndDate(res.activePlan.endDate);
+        }
+        if (!hasEditedDatesRef.current && loaded.length > 0) {
+          const base = getInitialBaseDate(loaded, initialDeliveryDate, tomorrow);
+          setSkipDate(base);
+          setFromDate(base);
+          setToDate(addDaysIST(base, 1));
+        }
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        console.error("Failed to fetch customer deliveries:", err);
+        setDeliveriesFetchError(
+          err instanceof ApiError
+            ? err.message
+            : "Could not load this customer's delivery schedule."
+        );
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsLoadingDeliveries(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [customerId, hasPropDeliveries, initialDeliveryDate, tomorrow]);
 
   // Filter future scheduled deliveries
   const scheduledDeliveries = useMemo(() => {
@@ -170,32 +240,6 @@ export function AdminManageDeliveryModal({
       .filter((d) => d.status === "SCHEDULED" && d.deliveryDate >= tomorrow)
       .sort((a, b) => a.deliveryDate.localeCompare(b.deliveryDate));
   }, [deliveriesList, tomorrow]);
-
-  // Modal Initialization
-  useEffect(() => {
-    if (isOpen) {
-      setMode(initialMode || "SKIP");
-      setError(null);
-      setSkipNote("");
-      setRescheduleNote("");
-
-      const firstScheduledDate = scheduledDeliveries[0]?.deliveryDate;
-      const initialDateValid =
-        initialDeliveryDate && initialDeliveryDate >= tomorrow
-          ? initialDeliveryDate
-          : null;
-      const baseFrom = initialDateValid || firstScheduledDate || tomorrow;
-
-      setSkipDate(baseFrom);
-      setFromDate(baseFrom);
-
-      // Default target date to +1 day after baseFrom (shifting entire plan forward by 1 day)
-      const defaultTo = addDaysIST(baseFrom, 1);
-      setToDate(defaultTo);
-    }
-  }, [isOpen, initialMode, initialDeliveryDate, scheduledDeliveries, tomorrow]);
-
-  if (!customerId) return null;
 
   // Selected delivery detail
   const selectedRescheduleDelivery = deliveriesList.find((d) => d.deliveryDate === fromDate);
@@ -206,6 +250,7 @@ export function AdminManageDeliveryModal({
     if (!fromDate || !toDate) return 0;
     const fromTime = new Date(fromDate).getTime();
     const toTime = new Date(toDate).getTime();
+    if (Number.isNaN(fromTime) || Number.isNaN(toTime)) return 0;
     return Math.round((toTime - fromTime) / (1000 * 60 * 60 * 24));
   }, [fromDate, toDate]);
 
@@ -217,12 +262,13 @@ export function AdminManageDeliveryModal({
   }, [deliveriesList, fromDate]);
 
   const affectedDeliveriesCount = affectedDeliveries.length || 1;
+  const effectivePlanEndDate = planEndDate || fetchedPlanEndDate || null;
 
   // Projected new plan end date
   const projectedPlanEndDate = useMemo(() => {
-    if (!planEndDate || diffDays === 0) return null;
-    return addDaysIST(planEndDate, diffDays);
-  }, [planEndDate, diffDays]);
+    if (!effectivePlanEndDate || diffDays === 0) return null;
+    return addDaysIST(effectivePlanEndDate, diffDays);
+  }, [effectivePlanEndDate, diffDays]);
 
   // Validation Checks
   const isRescheduleSameDate = Boolean(fromDate && toDate && fromDate === toDate);
@@ -424,10 +470,27 @@ export function AdminManageDeliveryModal({
           )}
         </div>
 
-        {error && (
+        {(error || deliveriesFetchError) && (
           <div className="flex items-start gap-2 rounded-[8px] border-2 border-black bg-[#FFD9D0] p-3 text-xs font-black text-[#1A1A1A] shadow-[2px_2px_0px_0px_#000000]">
             <AlertTriangle className="h-4 w-4 shrink-0 stroke-[2.5] mt-0.5" />
-            <span>{error}</span>
+            <span>{error || deliveriesFetchError}</span>
+          </div>
+        )}
+
+        {isLoadingDeliveries && (
+          <div className="flex items-center gap-2 rounded-[8px] border-2 border-black bg-[#FAF7EC] px-3 py-2 text-xs font-bold text-[#5C5647]">
+            <Loader2 className="h-3.5 w-3.5 animate-spin stroke-[2.5]" />
+            <span>Loading customer delivery schedule...</span>
+          </div>
+        )}
+
+        {!isLoadingDeliveries && !deliveriesFetchError && scheduledDeliveries.length === 0 && (
+          <div className="flex items-start gap-2 rounded-[8px] border-2 border-black bg-[#FEF3C7] p-3 text-xs font-bold text-[#1A1A1A]">
+            <Info className="h-4 w-4 shrink-0 stroke-[2.5] mt-0.5" />
+            <span>
+              No upcoming scheduled deliveries found yet. If this plan is pending approval, use{" "}
+              <strong>Approve</strong> first to generate the delivery schedule.
+            </span>
           </div>
         )}
 
@@ -443,7 +506,10 @@ export function AdminManageDeliveryModal({
                 <div className="space-y-1.5">
                   <select
                     value={skipDate}
-                    onChange={(e) => setSkipDate(e.target.value)}
+                    onChange={(e) => {
+                      hasEditedDatesRef.current = true;
+                      setSkipDate(e.target.value);
+                    }}
                     required
                     className="w-full rounded-[8px] border-2 border-black bg-white px-3 py-2 text-xs font-bold text-[#1A1A1A] shadow-[2px_2px_0px_0px_#000000] focus:outline-none"
                   >
@@ -466,7 +532,10 @@ export function AdminManageDeliveryModal({
                     type="date"
                     min={tomorrow}
                     value={skipDate}
-                    onChange={(e) => setSkipDate(e.target.value)}
+                    onChange={(e) => {
+                      hasEditedDatesRef.current = true;
+                      setSkipDate(e.target.value);
+                    }}
                     required
                     className="w-full rounded-[8px] border-2 border-black bg-white px-3 py-2 text-xs font-bold font-mono text-[#1A1A1A] shadow-[2px_2px_0px_0px_#000000] focus:outline-none"
                   />
@@ -562,6 +631,7 @@ export function AdminManageDeliveryModal({
                     <select
                       value={fromDate}
                       onChange={(e) => {
+                        hasEditedDatesRef.current = true;
                         const newFrom = e.target.value;
                         setFromDate(newFrom);
                         if (newFrom === toDate) {
@@ -591,7 +661,10 @@ export function AdminManageDeliveryModal({
                       type="date"
                       min={tomorrow}
                       value={fromDate}
-                      onChange={(e) => setFromDate(e.target.value)}
+                      onChange={(e) => {
+                        hasEditedDatesRef.current = true;
+                        setFromDate(e.target.value);
+                      }}
                       required
                       className="w-full rounded-[8px] border-2 border-black bg-white px-3 py-2 text-xs font-bold font-mono text-[#1A1A1A] shadow-[2px_2px_0px_0px_#000000] focus:outline-none"
                     />
@@ -611,7 +684,10 @@ export function AdminManageDeliveryModal({
                   type="date"
                   min={tomorrow}
                   value={toDate}
-                  onChange={(e) => setToDate(e.target.value)}
+                  onChange={(e) => {
+                    hasEditedDatesRef.current = true;
+                    setToDate(e.target.value);
+                  }}
                   required
                   className={`w-full rounded-[8px] border-2 px-3 py-2 text-xs font-bold font-mono shadow-[2px_2px_0px_0px_#000000] focus:outline-none ${
                     isRescheduleSameDate || isRescheduleConflict
