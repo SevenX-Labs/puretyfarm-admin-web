@@ -308,6 +308,7 @@ export async function fetchChangeRequests(
   const cacheKey = `change-requests:${query.toString()}`;
 
   if (options) {
+    let lastError: unknown = null;
     const { cachedData, promise } = swrFetch(
       cacheKey,
       async () => {
@@ -317,18 +318,28 @@ export async function fetchChangeRequests(
             { skipAuthRedirect: true }
           );
           return normalizeChangeRequestsResponse(res, requestedPage, requestedLimit);
-        } catch {
+        } catch (err) {
           const cached = getCachedData<ChangeRequestsApiResponse>(cacheKey);
-          return cached || getEmptyRequestsResponse(requestedPage, requestedLimit);
+          if (cached) return cached;
+          throw err;
         }
       },
-      options
+      {
+        ...options,
+        onError: (err) => {
+          lastError = err;
+          options.onError?.(err);
+        },
+      }
     );
 
     if (cachedData && !options.forceRefresh) {
       return cachedData;
     }
     const res = await promise;
+    if (!res && lastError) {
+      throw lastError;
+    }
     return res || getCachedData<ChangeRequestsApiResponse>(cacheKey) || getEmptyRequestsResponse(requestedPage, requestedLimit);
   }
 
@@ -340,9 +351,10 @@ export async function fetchChangeRequests(
     const normalized = normalizeChangeRequestsResponse(res, requestedPage, requestedLimit);
     setCachedData(cacheKey, normalized);
     return normalized;
-  } catch {
+  } catch (err) {
     const cached = getCachedData<ChangeRequestsApiResponse>(cacheKey);
-    return cached || getEmptyRequestsResponse(requestedPage, requestedLimit);
+    if (cached) return cached;
+    throw err;
   }
 }
 
@@ -508,6 +520,7 @@ export async function fetchAdminSubscriptions(
   const cacheKey = `admin-subscriptions:${query.toString()}`;
 
   if (options) {
+    let lastError: unknown = null;
     const { cachedData, promise } = swrFetch(
       cacheKey,
       async () => {
@@ -516,18 +529,28 @@ export async function fetchAdminSubscriptions(
             skipAuthRedirect: true,
           });
           return normalizeSubscriptionsResponse(res, requestedPage, requestedLimit);
-        } catch {
+        } catch (err) {
           const cached = getCachedData<CustomerSubscriptionsApiResponse>(cacheKey);
-          return cached || normalizeSubscriptionsResponse(null, requestedPage, requestedLimit);
+          if (cached) return cached;
+          throw err;
         }
       },
-      options
+      {
+        ...options,
+        onError: (err) => {
+          lastError = err;
+          options.onError?.(err);
+        },
+      }
     );
 
     if (cachedData && !options.forceRefresh) {
       return cachedData;
     }
     const res = await promise;
+    if (!res && lastError) {
+      throw lastError;
+    }
     return res || getCachedData<CustomerSubscriptionsApiResponse>(cacheKey) || normalizeSubscriptionsResponse(null, requestedPage, requestedLimit);
   }
 
@@ -538,9 +561,10 @@ export async function fetchAdminSubscriptions(
     const normalized = normalizeSubscriptionsResponse(res, requestedPage, requestedLimit);
     setCachedData(cacheKey, normalized);
     return normalized;
-  } catch {
+  } catch (err) {
     const cached = getCachedData<CustomerSubscriptionsApiResponse>(cacheKey);
-    return cached || normalizeSubscriptionsResponse(null, requestedPage, requestedLimit);
+    if (cached) return cached;
+    throw err;
   }
 }
 

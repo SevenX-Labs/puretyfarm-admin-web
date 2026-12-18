@@ -142,8 +142,14 @@ export default function PlansAndDeliveryPage() {
                 if (fresh.pagination?.totalPages) {
                   setSubPage((cur) => clampPageAfterSuccess(cur, fresh.pagination.totalPages));
                 }
+                setSubscriptionsError(null);
                 setSubscriptionsLoading(false);
               }
+            },
+            onError: (err) => {
+              const msg = err instanceof Error ? err.message : "Failed to load subscriptions.";
+              setSubscriptionsError(msg);
+              setSubscriptionsLoading(false);
             },
           }
         );
@@ -269,8 +275,14 @@ export default function PlansAndDeliveryPage() {
                 if (fresh.pagination?.totalPages) {
                   setCurrentPage((cur) => clampPageAfterSuccess(cur, fresh.pagination.totalPages));
                 }
+                setRequestsError(null);
                 setRequestsLoading(false);
               }
+            },
+            onError: (err) => {
+              const msg = err instanceof Error ? err.message : "Failed to load change requests.";
+              setRequestsError(msg);
+              setRequestsLoading(false);
             },
           }
         );
