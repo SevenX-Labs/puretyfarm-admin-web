@@ -198,37 +198,44 @@ export function CustomerDetailSheet({
     <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <SheetContent
         side="right"
-        className="w-full sm:max-w-xl md:max-w-xl bg-[#FAF7EC] border-l-2 border-[#1A1A1A] p-6 overflow-y-auto"
+        className="w-full sm:max-w-xl md:max-w-2xl bg-[#FAF7EC] border-l-2 border-[#1A1A1A] p-4 sm:p-6 overflow-y-auto"
       >
-        <SheetHeader className="border-b-2 border-[#1A1A1A] pb-4 mb-4">
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-mono text-xs font-black uppercase text-[#1A1A1A] bg-[#FFD84D] px-2.5 py-0.5 rounded-[6px] border-2 border-[#1A1A1A] shadow-[1.5px_1.5px_0px_0px_#1A1A1A]">
-              {customer?.id || customerId || "CUSTOMER"}
-            </span>
-            {customer?.counts && (
-              <div className="flex items-center gap-1.5">
-                <span className="bg-white border-2 border-[#1A1A1A] rounded-[6px] px-2 py-0.5 font-mono text-[10px] font-black uppercase text-[#1A1A1A] shadow-[1px_1px_0px_0px_#1A1A1A]">
-                  {customer.counts.addresses} ADDR
-                </span>
-                <span className="bg-[#FFD84D] border-2 border-[#1A1A1A] rounded-[6px] px-2 py-0.5 font-mono text-[10px] font-black uppercase text-[#1A1A1A] shadow-[1px_1px_0px_0px_#1A1A1A]">
-                  {customer.counts.planSelections} PLANS
-                </span>
-              </div>
-            )}
+        <SheetHeader className="border-b-2 border-[#1A1A1A] pb-4 mb-4 space-y-2.5 text-left">
+          <div className="flex flex-wrap items-center justify-between gap-2 pr-11">
+            <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+              <span
+                title={customer?.id || customerId || "CUSTOMER"}
+                className="font-mono text-[11px] font-black uppercase text-[#1A1A1A] bg-[#FFD84D] px-2.5 py-0.5 rounded-[6px] border-2 border-[#1A1A1A] shadow-[1.5px_1.5px_0px_0px_#1A1A1A] truncate max-w-[160px] sm:max-w-[220px]"
+              >
+                {customer?.id || customerId
+                  ? `ID: ${(customer?.id || customerId || "").slice(0, 8)}...`
+                  : "CUSTOMER"}
+              </span>
+              {customer?.counts && (
+                <>
+                  <span className="bg-white border-2 border-[#1A1A1A] rounded-[6px] px-2 py-0.5 font-mono text-[10px] font-black uppercase text-[#1A1A1A] shadow-[1px_1px_0px_0px_#1A1A1A] shrink-0">
+                    {customer.counts.addresses} ADDR
+                  </span>
+                  <span className="bg-[#FFD84D] border-2 border-[#1A1A1A] rounded-[6px] px-2 py-0.5 font-mono text-[10px] font-black uppercase text-[#1A1A1A] shadow-[1px_1px_0px_0px_#1A1A1A] shrink-0">
+                    {customer.counts.planSelections} PLANS
+                  </span>
+                </>
+              )}
+            </div>
             <button
               type="button"
               onClick={() => loadCustomer(true)}
               disabled={isLoading || isRefreshing}
               title="Sync fresh customer and plan data"
               aria-label="Sync customer data"
-              className="cursor-pointer rounded-[6px] border-2 border-[#1A1A1A] bg-white hover:bg-[#FAF7EC] px-2 py-0.5 font-mono text-[10px] font-black uppercase text-[#1A1A1A] shadow-[1px_1px_0px_0px_#1A1A1A] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all flex items-center gap-1 disabled:opacity-50"
+              className="shrink-0 cursor-pointer rounded-[6px] border-2 border-[#1A1A1A] bg-white hover:bg-[#FAF7EC] px-2.5 py-1 font-mono text-[10px] font-black uppercase text-[#1A1A1A] shadow-[1px_1px_0px_0px_#1A1A1A] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none transition-all inline-flex items-center gap-1 disabled:opacity-50"
             >
               <RotateCcw className={`h-3 w-3 stroke-[2.5] ${isRefreshing ? "animate-spin" : ""}`} />
               <span>{isRefreshing ? "Syncing..." : "Sync"}</span>
             </button>
           </div>
 
-          <SheetTitle className="text-xl font-black uppercase tracking-tight text-[#1A1A1A] mt-2">
+          <SheetTitle className="text-lg sm:text-xl font-black uppercase tracking-tight text-[#1A1A1A]">
             <span className="flex items-center gap-2 flex-wrap">
               {isLoading ? "Loading Profile..." : fullName || "Profile Incomplete"}
               {!isLoading && isVip && (
@@ -239,11 +246,13 @@ export function CustomerDetailSheet({
               )}
             </span>
           </SheetTitle>
-          <SheetDescription className="text-xs font-mono font-bold text-[#5C5647] flex items-center gap-1.5">
-            <Phone className="h-3.5 w-3.5 stroke-[2.5] text-[#1A1A1A]" />
-            <span>{customer?.mobile || "—"}</span>
+          <SheetDescription className="text-xs font-mono font-bold text-[#5C5647] flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="inline-flex items-center gap-1.5">
+              <Phone className="h-3.5 w-3.5 stroke-[2.5] text-[#1A1A1A] shrink-0" />
+              <span>{customer?.mobile || "—"}</span>
+            </span>
             {customer?.createdAt && (
-              <span className="ml-2 font-mono text-[11px] text-[#5C5647]">
+              <span className="font-mono text-[11px] text-[#5C5647]">
                 • Registered: {customer.createdAt.split("T")[0]}
               </span>
             )}
