@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import {
   BarChart3,
   CalendarClock,
+  CalendarDays,
   CheckCircle2,
   Clock,
   Download,
@@ -32,9 +33,10 @@ import { TableSkeleton } from "@/components/ui/table-skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { useRealtimeSync } from "@/lib/use-realtime-sync";
+import { CustomerDeliveryCalendar } from "@/components/reports/customer-delivery-calendar";
 import { cn } from "@/lib/utils";
 
-type ReportTab = "customer" | "milk";
+type ReportTab = "customer" | "milk" | "calendar";
 
 function formatShortDate(dateStr: string): string {
   if (!dateStr) return "-";
@@ -420,7 +422,7 @@ export default function ReportsPage() {
       </div>
 
       {/* Report Switcher Tabs */}
-      <div className="inline-flex rounded-[12px] border-2 border-[#1A1A1A] bg-[#FAF7EC] p-1 shadow-[3px_3px_0px_0px_#1A1A1A] gap-1">
+      <div className="inline-flex flex-wrap rounded-[12px] border-2 border-[#1A1A1A] bg-[#FAF7EC] p-1 shadow-[3px_3px_0px_0px_#1A1A1A] gap-1">
         <button
           type="button"
           onClick={() => setActiveTab("milk")}
@@ -448,7 +450,24 @@ export default function ReportsPage() {
           <Users className="h-4 w-4" />
           Customer-Wise Delivery Report
         </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("calendar")}
+          className={cn(
+            "px-4 py-2 rounded-[8px] text-xs font-black uppercase tracking-wide inline-flex items-center gap-2 transition cursor-pointer",
+            activeTab === "calendar"
+              ? "bg-[#1A1A1A] text-[#FFD84D]"
+              : "text-[#1A1A1A] hover:bg-white"
+          )}
+        >
+          <CalendarDays className="h-4 w-4" />
+          Customer Delivery Calendar
+        </button>
       </div>
+
+      {/* TAB 3: CUSTOMER-WISE DELIVERY CALENDAR */}
+      {activeTab === "calendar" && <CustomerDeliveryCalendar />}
 
       {/* Error State */}
       {error && (

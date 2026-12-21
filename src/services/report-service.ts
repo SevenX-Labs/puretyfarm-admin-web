@@ -2,6 +2,7 @@ import { apiClient } from "@/lib/api-client";
 import { swrFetch, SwrOptions } from "@/lib/cache";
 import {
   AdminReportsOverviewResponse,
+  CustomerCalendarResponse,
   ReportStatusFilter,
 } from "@/types/reports";
 
@@ -57,4 +58,26 @@ export async function fetchReportsOverview(
 
   const res = await apiClient<unknown>(endpoint);
   return unwrapPayload(res);
+}
+
+export async function fetchCustomerCalendar(params: {
+  customerId: string;
+  month: string;
+}): Promise<CustomerCalendarResponse> {
+  const query = new URLSearchParams({
+    customerId: params.customerId,
+    month: params.month,
+  });
+  const res = await apiClient<unknown>(
+    `/admin/reports/customer-calendar?${query.toString()}`
+  );
+  const obj = (res && typeof res === "object" ? res : {}) as Record<
+    string,
+    unknown
+  >;
+  return (
+    obj.data && typeof obj.data === "object"
+      ? obj.data
+      : obj
+  ) as CustomerCalendarResponse;
 }

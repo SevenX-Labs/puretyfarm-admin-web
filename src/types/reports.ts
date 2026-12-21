@@ -109,6 +109,42 @@ export interface MilkRequirementAreaRow {
   rescheduledOutLitres: number;
 }
 
+export interface CustomerCalendarDay {
+  date: string;
+  dayOfMonth: number;
+  status: CustomerReportRowStatus | "NONE";
+  hasRescheduledIn: boolean;
+  totalLitres: number;
+  events: CustomerDeliveryReportRow[];
+}
+
+export interface CustomerCalendarResponse {
+  customer: {
+    id: string;
+    name: string;
+    mobile: string;
+    areaName: string;
+    planType: string | null;
+    planStatus: string | null;
+  };
+  month: string;
+  period: {
+    from: string;
+    to: string;
+    days: number;
+  };
+  summary: CustomerDeliverySummary & {
+    deliveredDays: number;
+    scheduledDays: number;
+    skippedDays: number;
+    pausedDays: number;
+    cancelledDays: number;
+    rescheduledDays: number;
+    notDeliveredDays: number;
+  };
+  days: CustomerCalendarDay[];
+}
+
 export interface AdminReportsOverviewResponse {
   period: {
     from: string;
