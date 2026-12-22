@@ -519,7 +519,7 @@ export default function PaymentsPage() {
             PAYMENTS & CASH COLLECTION
           </h1>
           <p className="text-xs sm:text-sm font-semibold text-[#5C5647] mt-0.5">
-            Reconcile physical depot cash floats, audit PhonePe gateway logs, and manage refunds.
+            Reconcile physical depot cash floats, audit Cashfree / online gateway logs, and manage refunds.
           </p>
         </div>
 
@@ -1111,7 +1111,7 @@ export default function PaymentsPage() {
       )}
 
       {/* ========================================================= */}
-      {/* TAB 2: PHONEPE ONLINE PAYMENTS AUDIT LEDGER                  */}
+      {/* TAB 2: ONLINE PAYMENTS AUDIT LEDGER (CASHFREE / LEGACY)       */}
       {/* ========================================================= */}
       {activeTab === "ONLINE_PAYMENTS" && (
         <div className="space-y-4">

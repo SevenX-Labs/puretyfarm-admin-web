@@ -25,7 +25,7 @@ export interface PaymentItem {
   transactionId: string;
   providerPaymentId?: string | null;
   providerRefundId?: string | null;
-  provider: "PHONEPE" | "CASH" | string;
+  provider: "CASHFREE" | "PHONEPE" | "PAYU" | "CASH" | string;
   purpose: PaymentPurpose;
   paymentMethod: PaymentMethod;
   amountPaise: number;
