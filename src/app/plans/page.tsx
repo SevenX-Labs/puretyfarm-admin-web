@@ -26,7 +26,8 @@ import { useRealtimeSync } from "@/lib/use-realtime-sync";
 import { ApprovePlanModal } from "@/components/plans/approve-plan-modal";
 import { EditPlanModal } from "@/components/plans/edit-plan-modal";
 import { AdminManageDeliveryModal } from "@/components/plans/admin-manage-delivery-modal";
-import { CalendarX, CalendarClock } from "lucide-react";
+import { VipPlansTab } from "@/components/plans/vip-plans-tab";
+import { CalendarX, CalendarClock, Crown } from "lucide-react";
 import { CustomerDetailSheet } from "@/components/customers/customer-detail-sheet";
 import { Input } from "@/components/ui/input";
 import { TableSkeleton } from "@/components/ui/table-skeleton";
@@ -70,7 +71,7 @@ import { triggerGlobalLiveSync } from "@/lib/use-realtime-sync";
 import { invalidateCache } from "@/lib/cache";
 import { ApiError } from "@/lib/api-client";
 
-type TabMode = "SUBSCRIPTIONS" | "REQUESTS" | "PLANS";
+type TabMode = "SUBSCRIPTIONS" | "REQUESTS" | "PLANS" | "VIP";
 
 export default function PlansAndDeliveryPage() {
   // Navigation tabs
@@ -774,7 +775,7 @@ export default function PlansAndDeliveryPage() {
       {/* ========================================================= */}
       {/* 2. SEGMENTED TABS                                         */}
       {/* ========================================================= */}
-      <div className="w-full grid grid-cols-1 sm:grid-cols-3 gap-2 bg-[#FAF7EC] p-1.5 rounded-[14px] border-2 border-black shadow-[3px_3px_0px_0px_#000000]">
+      <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 bg-[#FAF7EC] p-1.5 rounded-[14px] border-2 border-black shadow-[3px_3px_0px_0px_#000000]">
         <button
           type="button"
           onClick={() => setActiveTab("SUBSCRIPTIONS")}
@@ -826,7 +827,26 @@ export default function PlansAndDeliveryPage() {
           <SlidersHorizontal className="h-4 w-4 stroke-[2.5]" />
           <span>Pricing & Settings</span>
         </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("VIP")}
+          aria-selected={activeTab === "VIP"}
+          className={`w-full py-2.5 px-4 rounded-[10px] text-xs sm:text-sm font-black uppercase tracking-wider transition-all cursor-pointer flex items-center justify-center gap-2 min-h-[44px] ${
+            activeTab === "VIP"
+              ? "bg-[#FFDF58] text-[#1A1A1A] border-2 border-black shadow-[2px_2px_0px_0px_#000000]"
+              : "bg-white text-[#5C5647] hover:text-[#1A1A1A] border border-black/20"
+          }`}
+        >
+          <Crown className="h-4 w-4 stroke-[2.5]" />
+          <span>VIP Membership</span>
+        </button>
       </div>
+
+      {/* ========================================================= */}
+      {/* TAB 4: VIP MEMBERSHIP PLANS                               */}
+      {/* ========================================================= */}
+      {activeTab === "VIP" && <VipPlansTab onNotice={showNotice} />}
 
       {/* ========================================================= */}
       {/* TAB 0: CUSTOMER ACTIVE SUBSCRIPTIONS                      */}
