@@ -6,6 +6,7 @@ import { fetchCustomers } from "@/services/customer-service";
 import { clampPageAfterSuccess } from "@/lib/pagination";
 import { CustomerDetailSheet } from "@/components/customers/customer-detail-sheet";
 import { VipMembershipModal } from "@/components/customers/vip-membership-modal";
+import { OnboardCustomerModal } from "@/components/customers/onboard-customer-modal";
 import { getCachedData, invalidateCache } from "@/lib/cache";
 import { useRealtimeSync } from "@/lib/use-realtime-sync";
 import { TableSkeleton } from "@/components/ui/table-skeleton";
@@ -25,6 +26,7 @@ import {
   Filter,
   Crown,
   ShieldMinus,
+  UserPlus,
   X,
 } from "lucide-react";
 
@@ -112,6 +114,7 @@ export default function CustomersPage() {
   // Detail drawer state
   const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
+  const [isOnboardOpen, setIsOnboardOpen] = useState(false);
 
   // Multi-select state
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -408,6 +411,16 @@ export default function CustomersPage() {
               <option value="NORMAL">Normal Only</option>
             </select>
           </div>
+
+          {/* Onboard Customer Button */}
+          <button
+            type="button"
+            onClick={() => setIsOnboardOpen(true)}
+            className="flex h-11 w-full shrink-0 items-center justify-center gap-1.5 rounded-[10px] border-2 border-[#1A1A1A] bg-[#B8F2C6] px-4 text-xs font-black uppercase text-[#1A1A1A] shadow-[3px_3px_0px_0px_#1A1A1A] transition-all hover:translate-x-[1px] hover:translate-y-[1px] hover:bg-[#9BE9AF] hover:shadow-[2px_2px_0px_0px_#1A1A1A] active:translate-x-[3px] active:translate-y-[3px] active:shadow-none sm:w-auto cursor-pointer"
+          >
+            <UserPlus className="h-4 w-4 stroke-[2.5]" />
+            <span>Onboard Customer</span>
+          </button>
 
           {/* Refresh Button */}
           <button
@@ -954,6 +967,21 @@ export default function CustomersPage() {
           setSelectedCustomerId(null);
         }}
         onMembershipChanged={() => loadCustomers(true)}
+      />
+
+      {/* Admin Full Customer Onboarding Modal */}
+      <OnboardCustomerModal
+        isOpen={isOnboardOpen}
+        onClose={() => setIsOnboardOpen(false)}
+        onSuccess={(message, hasWarnings) => {
+          setToastMessage({
+            text: message,
+            type: hasWarnings ? "warning" : "success",
+          });
+          invalidateCache("customers");
+          invalidateCache("admin-subscriptions:");
+          void loadCustomers(true);
+        }}
       />
     </div>
   );

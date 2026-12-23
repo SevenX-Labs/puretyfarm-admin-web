@@ -170,3 +170,62 @@ export async function bulkUpdateMembership(
     { customerIds, membershipType }
   );
 }
+
+export interface AdminOnboardCustomerPayload {
+  mobile: string;
+  firstName: string;
+  lastName: string;
+  whatsappNumber?: string;
+  email?: string;
+  gender?: "MALE" | "FEMALE" | "OTHER";
+  dateOfBirth?: string;
+  membershipType?: MembershipType;
+  address?: {
+    houseNumber: string;
+    buildingName?: string;
+    streetName?: string;
+    landmark?: string;
+    stateId: string;
+    cityId: string;
+    areaId: string;
+    pincode?: string;
+  };
+  initialWalletCreditPaise?: number;
+  walletRemark?: string;
+  plan?: {
+    planType: "BUY_ONCE" | "SEVEN_DAY_TRIAL" | "MONTHLY" | "VIP";
+    vipPlanId?: string;
+    frequency?: "DAILY" | "ALTERNATE_DAYS";
+    quantityMode?: "FIXED" | "ALTERNATING";
+    quantity?: number;
+    quantityA?: number;
+    quantityB?: number;
+    paymentMethod: "WALLET" | "CASH";
+    firstDeliveryDate?: string;
+    autoApprove?: boolean;
+    approvalNote?: string;
+    creditVipCashback?: boolean;
+  };
+}
+
+export interface AdminOnboardCustomerResponse {
+  success: boolean;
+  message: string;
+  warnings: string[];
+  customer: {
+    id: string;
+    mobile: string;
+    email: string | null;
+    name: string;
+    membershipType: MembershipType;
+  };
+}
+
+export async function onboardCustomer(
+  payload: AdminOnboardCustomerPayload
+): Promise<AdminOnboardCustomerResponse> {
+  return apiClient<AdminOnboardCustomerResponse>("/admin/customers/onboard", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
