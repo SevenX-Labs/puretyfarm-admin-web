@@ -74,7 +74,7 @@ export function ManualAdjustmentModal({
     ? currentBalancePaise + (Number.isFinite(parsedAmountPaise) && parsedAmountPaise > 0 ? parsedAmountPaise : 0)
     : currentBalancePaise - (Number.isFinite(parsedAmountPaise) && parsedAmountPaise > 0 ? parsedAmountPaise : 0);
 
-  const isInsufficientDebit = !isCredit && parsedAmountPaise > currentBalancePaise;
+  const isNegativeProjected = !isCredit && projectedBalancePaise < 0;
 
   const handleSubmit = async () => {
     if (!userId) {
@@ -89,11 +89,6 @@ export function ManualAdjustmentModal({
 
     if (parsedAmountPaise < 100) {
       setError("Minimum adjustment amount is ₹1.00.");
-      return;
-    }
-
-    if (isInsufficientDebit) {
-      setError(`Cannot debit ₹${parsedAmountRupees.toFixed(2)}. Customer only has ${formatCurrency(currentBalancePaise / 100)} available.`);
       return;
     }
 
@@ -187,7 +182,7 @@ export function ManualAdjustmentModal({
             {parsedAmountPaise > 0 && !isNaN(parsedAmountPaise) && (
               <div
                 className={`flex items-center justify-between text-xs font-bold border-t border-black/10 pt-2 ${
-                  isInsufficientDebit ? "text-[#8C2E1D]" : isCredit ? "text-emerald-800" : "text-[#1A1A1A]"
+                  isNegativeProjected ? "text-[#8C2E1D]" : isCredit ? "text-emerald-800" : "text-[#1A1A1A]"
                 }`}
               >
                 <span className="flex items-center gap-1 font-mono text-[11px] font-black uppercase">
@@ -195,7 +190,7 @@ export function ManualAdjustmentModal({
                   Projected Balance:
                 </span>
                 <span className="font-mono font-black text-sm">
-                  {isInsufficientDebit ? "Insufficient Balance" : formatCurrency(projectedBalancePaise / 100)}
+                  {formatCurrency(projectedBalancePaise / 100)}
                 </span>
               </div>
             )}
@@ -226,7 +221,7 @@ export function ManualAdjustmentModal({
                 onChange={(e) => setAmountRupees(e.target.value)}
                 placeholder="0.00"
                 className={`w-full h-11 pl-8 pr-3 rounded-[10px] border-2 border-black font-mono text-base font-black text-[#1A1A1A] focus:outline-none shadow-[2px_2px_0px_0px_#000000] transition-colors ${
-                  isInsufficientDebit ? "bg-red-50 border-red-600" : "bg-white focus:bg-[#FFFDF7]"
+                  isNegativeProjected ? "bg-red-50 border-red-600" : "bg-white focus:bg-[#FFFDF7]"
                 }`}
               />
             </div>
@@ -299,7 +294,6 @@ export function ManualAdjustmentModal({
               isSubmitting ||
               !Number.isFinite(parsedAmountRupees) ||
               parsedAmountRupees <= 0 ||
-              isInsufficientDebit ||
               remark.trim().length < 3
             }
             onClick={handleSubmit}
