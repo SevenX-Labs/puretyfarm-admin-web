@@ -70,6 +70,7 @@ export type SettlementOutcome =
   | "SETTLED"
   | "DELIVERED_PREPAID"
   | "INSUFFICIENT_BALANCE"
+  | "APPROVAL_REQUIRED"
   | "ALREADY_DELIVERED"
   | "NOT_ELIGIBLE"
   | "ERROR";

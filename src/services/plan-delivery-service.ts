@@ -13,6 +13,7 @@ import {
   AdminSkipDeliveryPayload,
   AdminRescheduleDeliveryPayload,
   AdminDeliveryActionResult,
+  WalletAlert,
 } from "@/types/plan-delivery";
 import {
   swrFetch,
@@ -684,4 +685,36 @@ export async function fetchCustomerDeliveries(
   }>;
 }> {
   return apiClient(`/admin/manage-delivery/customers/${customerId}/deliveries`);
+}
+
+/** Monthly customers whose wallet cannot cover their next delivery. */
+export async function fetchWalletAlerts(): Promise<WalletAlert[]> {
+  const res = await apiClient<{ data: WalletAlert[] }>(
+    "/admin/plans/subscriptions/wallet-alerts"
+  );
+  return res.data;
+}
+
+/** Keep delivering for 2–3 days; the charges are collected on the next recharge. */
+export async function approveCreditDays(
+  subscriptionId: string,
+  days: 2 | 3
+): Promise<{ creditApprovedUntil: string }> {
+  return apiClient(`/admin/plans/subscriptions/${subscriptionId}/approve-credit`, {
+    method: "POST",
+    body: JSON.stringify({ days }),
+  });
+}
+
+/** Turns automatic monthly renewal on or off. */
+export async function setAutoRenew(
+  subscriptionId: string,
+  autoRenew: boolean
+): Promise<{ autoRenew: boolean; renewed: boolean }> {
+  const res = await apiClient<{ autoRenew: boolean; renewed: boolean }>(
+    `/admin/plans/subscriptions/${subscriptionId}/auto-renew`,
+    { method: "PATCH", body: JSON.stringify({ autoRenew }) }
+  );
+  invalidateCache("admin-subscriptions:");
+  return res;
 }

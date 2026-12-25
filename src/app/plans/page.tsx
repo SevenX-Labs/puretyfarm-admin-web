@@ -19,6 +19,7 @@ import {
   fetchAdminSubscriptions,
   updatePlanConfig,
   fetchChangeRequests,
+  setAutoRenew,
 } from "@/services/plan-delivery-service";
 import { RejectRequestModal } from "@/components/plans/reject-request-modal";
 import { ApproveRequestModal } from "@/components/plans/approve-request-modal";
@@ -26,6 +27,7 @@ import { useRealtimeSync } from "@/lib/use-realtime-sync";
 import { ApprovePlanModal } from "@/components/plans/approve-plan-modal";
 import { EditPlanModal } from "@/components/plans/edit-plan-modal";
 import { AdminManageDeliveryModal } from "@/components/plans/admin-manage-delivery-modal";
+import { WalletAlertsPanel } from "@/components/plans/wallet-alerts-panel";
 import { VipPlansTab } from "@/components/plans/vip-plans-tab";
 import { CalendarX, CalendarClock, Crown } from "lucide-react";
 import { CustomerDetailSheet } from "@/components/customers/customer-detail-sheet";
@@ -377,6 +379,26 @@ export default function PlansAndDeliveryPage() {
   // ==========================================
   // ACTIONS: APPROVE / REJECT / TOGGLE PLAN
   // ==========================================
+  const [renewBusyId, setRenewBusyId] = useState<string | null>(null);
+  const handleToggleAutoRenew = async (sub: CustomerSubscriptionItem) => {
+    setRenewBusyId(sub.id);
+    try {
+      const res = await setAutoRenew(sub.id, !sub.autoRenew);
+      showNotice(
+        !res.autoRenew
+          ? "This plan will stop at the end of its current cycle."
+          : res.renewed
+          ? "Renewal is on and the next cycle has been scheduled."
+          : "This plan will renew automatically every month."
+      );
+      await fetchSubscriptionsData(subPageRef.current, true);
+    } catch (err: unknown) {
+      showNotice(err instanceof Error ? err.message : "Could not change renewal.", "error");
+    } finally {
+      setRenewBusyId(null);
+    }
+  };
+
   const handleOpenApproveModal = (sub: CustomerSubscriptionItem) => {
     setSelectedSubForApprove(sub);
     setIsApprovePlanModalOpen(true);
@@ -853,6 +875,7 @@ export default function PlansAndDeliveryPage() {
       {/* ========================================================= */}
       {activeTab === "SUBSCRIPTIONS" && (
         <div className="space-y-4">
+          <WalletAlertsPanel onNotice={showNotice} />
           {/* Subscriptions Filter Bar */}
           <div className="bg-white border-2 border-black p-3.5 rounded-[14px] shadow-[3px_3px_0px_0px_#000000] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -996,6 +1019,17 @@ export default function PlansAndDeliveryPage() {
                             <div className="text-[11px] text-[#5C5647]">
                               to {sub.endDate ? sub.endDate.split("T")[0] : "—"}
                             </div>
+                            {sub.planType === "MONTHLY" && sub.billingModel === "PER_DELIVERY" && (
+                              <label className="mt-1 flex items-center gap-1.5 text-[11px] font-bold text-[#1A1A1A] cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={sub.autoRenew ?? false}
+                                  disabled={renewBusyId !== null}
+                                  onChange={() => handleToggleAutoRenew(sub)}
+                                />
+                                Renews monthly
+                              </label>
+                            )}
                           </td>
 
                           <td className="py-3.5 px-4 border-r-2 border-black text-right font-mono">
@@ -1236,6 +1270,17 @@ export default function PlansAndDeliveryPage() {
                           <div className="font-mono text-[10px] text-[#5C5647]">
                             to {sub.endDate ? sub.endDate.split("T")[0] : "—"}
                           </div>
+                          {sub.planType === "MONTHLY" && sub.billingModel === "PER_DELIVERY" && (
+                              <label className="mt-1 flex items-center gap-1.5 text-[11px] font-bold text-[#1A1A1A] cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={sub.autoRenew ?? false}
+                                  disabled={renewBusyId !== null}
+                                  onChange={() => handleToggleAutoRenew(sub)}
+                                />
+                                Renews monthly
+                              </label>
+                            )}
                         </div>
                       </div>
 

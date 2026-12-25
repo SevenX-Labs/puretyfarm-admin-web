@@ -136,6 +136,24 @@ export interface PlansResult {
   orderCutoff: OrderCutoffPolicy | null;
 }
 
+/** A monthly plan whose wallet cannot cover dues plus the next delivery. */
+export interface WalletAlert {
+  subscriptionId: string;
+  userId: string;
+  customerName: string | null;
+  customerMobile: string;
+  nextDeliveryDate: string;
+  nextDeliveryPaise: number;
+  outstandingPaise: number;
+  walletBalancePaise: number;
+  /** Cost of a full 30-day cycle. */
+  monthlyPaise: number;
+  /** Dues plus a full month, less the balance. */
+  shortfallPaise: number;
+  creditApprovedUntil: string | null;
+  creditApproved: boolean;
+}
+
 export interface CustomerSubscriptionItem {
   id: string;
   userId: string;
@@ -153,6 +171,9 @@ export interface CustomerSubscriptionItem {
   paidAt: string | null;
   /** PREPAID_LEGACY = paid upfront; PER_DELIVERY = charged per delivered order. */
   billingModel?: "PREPAID_LEGACY" | "PER_DELIVERY";
+  /** A further 30-day cycle follows automatically. */
+  autoRenew?: boolean;
+  renewalCount?: number;
   /** Wallet funding state used to gate approval of a per-delivery plan. */
   funding?: {
     status: "CONFIRMED" | "PENDING_APPROVAL" | "NOT_FUNDED";
